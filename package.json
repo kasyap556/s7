@@ -1,0 +1,51 @@
+{
+  "name": "codelens",
+  "version": "1.0.0",
+  "description": "Code Translator & Structure Visualizer — AI-powered desktop app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder"
+  },
+  "keywords": [
+    "code",
+    "translator",
+    "visualizer"
+  ],
+  "author": "CodeLens",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.codelens.app",
+    "productName": "CodeLens",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "files": [
+      "index.html",
+      "style.css",
+      "app.js",
+      "main.js",
+      "preload.js",
+      "assets/**"
+    ]
+  },
+  "dependencies": {
+    "chokidar": "^5.0.0"
+  }
+}

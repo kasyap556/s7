@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeLens — Code Translator &amp; Structure Visualizer</title>
+  <meta name="description" content="Translate code between programming languages and visualize your program's architecture with interactive structure diagrams."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="url(#g1)" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M2 17l10 5 10-5" stroke="url(#g1)" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M2 12l10 5 10-5" stroke="url(#g1)" stroke-width="1.5" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="g1" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#818cf8"/><stop offset="1" stop-color="#c084fc"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span class="logo-text">Code<span class="logo-accent">Lens</span></span>
+      </div>
+      <div class="header-badge">AI-Powered</div>
+    </div>
+    <div class="header-center">
+      <nav class="mode-nav">
+        <button class="mode-btn" id="btn-translate" onclick="switchMode('translate')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l6 6M4 14l6-6 2-2M2 5h12M7 2h1M21 15l-5 5-5-5M11 20h9"/></svg>
+          Translator
+        </button>
+        <button class="mode-btn" id="btn-diagram" onclick="switchMode('diagram')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 10v4M17 10v4M7 14h10"/></svg>
+          Structure
+        </button>
+        <button class="mode-btn active" id="btn-both" onclick="switchMode('both')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+          Full View
+        </button>
+        <button class="mode-btn" id="btn-analyze" onclick="switchMode('analyze')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Analysis
+        </button>
+      </nav>
+    </div>
+    <div class="header-right">
+      <button class="header-btn" onclick="loadSample()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+        Sample
+      </button>
+      <button class="header-btn" onclick="clearAll()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19,6l-1,14a2,2,0,0,1-2,2H8a2,2,0,0,1-2-2L5,6"/></svg>
+        Clear
+      </button>
+    </div>
+  </header>
+
+  <!-- Language Bar -->
+  <div class="lang-bar">
+    <div class="lang-panel">
+      <label class="lang-label">Source</label>
+      <div class="lang-selector" id="src-selector">
+        <div class="lang-current" onclick="toggleDropdown('src')">
+          <span class="lang-dot" id="src-dot"></span>
+          <span id="src-lang-name">Python</span>
+          <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6,9 12,15 18,9"/></svg>
+        </div>
+        <div class="lang-dropdown" id="src-dropdown"></div>
+      </div>
+    </div>
+    <div class="swap-zone">
+      <button class="swap-btn" onclick="swapLanguages()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+      <div class="swap-label">Swap</div>
+    </div>
+    <div class="lang-panel">
+      <label class="lang-label">Target</label>
+      <div class="lang-selector" id="tgt-selector">
+        <div class="lang-current" onclick="toggleDropdown('tgt')">
+          <span class="lang-dot" id="tgt-dot"></span>
+          <span id="tgt-lang-name">JavaScript</span>
+          <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6,9 12,15 18,9"/></svg>
+        </div>
+        <div class="lang-dropdown" id="tgt-dropdown"></div>
+      </div>
+    </div>
+    <button class="translate-btn" onclick="translateCode()" id="translate-btn">
+      <span class="translate-btn-inner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5,3 19,12 5,21 5,3"/></svg>
+        Translate &amp; Analyze
+      </span>
+      <div class="btn-shimmer"></div>
+    </button>
+  </div>
+
+  <!-- Main App Grid -->
+  <div class="app-main" id="editor-area">
+
+    <!-- Source Panel -->
+    <div class="code-panel" id="source-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-dot dot-blue"></div>
+          Source Code
+        </div>
+        <div class="panel-actions">
+          <button class="panel-btn gh-load-btn" onclick="openGithubModal()" title="Load from GitHub">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          </button>
+          <button class="panel-btn" onclick="pasteCode()" title="Paste">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          </button>
+          <button class="panel-btn" onclick="copySource()" title="Copy">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="panel-btn" onclick="uploadFile()" title="Upload File">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="editor-wrap">
+        <div class="lnum-col" id="src-lines"></div>
+        <textarea class="src-ta" id="src-editor" spellcheck="false" placeholder="// Paste your code here...&#10;// Supports Python, JavaScript, Java, C++, C#, Go, Rust, TypeScript, PHP, Ruby, Kotlin, Swift"></textarea>
+      </div>
+      <div class="panel-footer">
+        <span id="src-stats">0 lines</span>
+        <button class="analyze-mini-btn" onclick="analyzeOnly()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Analyze Structure
+        </button>
+      </div>
+      <input type="file" id="file-upload" accept=".py,.js,.ts,.java,.cpp,.c,.cs,.go,.rs,.php,.rb,.kt,.swift" style="display:none" onchange="handleFileUpload(event)"/>
+    </div>
+
+    <!-- Right column: output + diagram -->
+    <div class="output-area both" id="output-area">
+
+      <!-- Translated Code Panel -->
+      <div class="code-panel output-panel" id="output-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-dot dot-purple"></div>
+            Translated Code
+          </div>
+          <div class="panel-actions">
+            <button class="panel-btn" onclick="copyOutput()" title="Copy">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button class="panel-btn" onclick="downloadOutput()" title="Download">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="editor-wrap">
+          <div class="lnum-col" id="out-lines"></div>
+          <div class="out-div" id="out-editor">
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M5 8l6 6M4 14l6-6 2-2M2 5h12M7 2h1M21 15l-5 5-5-5M11 20h9"/></svg>
+              </div>
+              <div class="empty-text">Translated code will appear here</div>
+              <div class="empty-sub">Click "Translate &amp; Analyze" to begin</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <span id="out-stats">Ready</span>
+          <div class="translation-quality" id="translation-quality" style="display:none">
+            <div class="quality-dot"></div>
+            <span>High confidence</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Structure Diagram Panel -->
+      <div class="diagram-panel" id="diagram-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-dot dot-green"></div>
+            Program Structure
+          </div>
+          <div class="panel-actions">
+            <select class="diagram-type-select" id="diagram-type" onchange="regenerateDiagram()">
+              <option value="flowchart">Flowchart</option>
+              <option value="callgraph">Call Graph</option>
+              <option value="class">Class Diagram</option>
+              <option value="sequence">Sequence</option>
+            </select>
+            <button class="panel-btn" onclick="downloadDiagram()" title="Export SVG">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="panel-btn" onclick="zoomDiagram(1.2)" title="Zoom In">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <button class="panel-btn" onclick="zoomDiagram(0.8)" title="Zoom Out">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="diagram-container" id="diagram-container">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 10v4M17 10v4M7 14h10"/></svg>
+            </div>
+            <div class="empty-text">Structure diagram will appear here</div>
+            <div class="empty-sub">Click nodes to inspect function code</div>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <span id="diagram-stats">No diagram yet</span>
+          <div class="diagram-legend">
+            <span class="legend-item"><span class="legend-dot blue"></span>Function</span>
+            <span class="legend-item"><span class="legend-dot green"></span>Class</span>
+            <span class="legend-item"><span class="legend-dot orange"></span>Logic</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analysis Panel -->
+      <div class="analysis-panel" id="analysis-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-dot dot-amber"></div>
+            Code Analysis
+          </div>
+          <div class="panel-actions">
+            <button class="panel-btn" onclick="exportAnalysisReport()" title="Export Report">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="analysis-body" id="analysis-body">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="empty-text">No analysis yet</div>
+            <div class="empty-sub">Click "Analyze Structure" or "Translate &amp; Analyze" to run a full code check</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Code Inspector Modal -->
+  <div class="modal-overlay" id="inspector-modal" onclick="closeInspector(event)">
+    <div class="inspector-modal">
+      <div class="inspector-header">
+        <div class="inspector-title">
+          <div class="inspector-icon" id="inspector-icon"></div>
+          <div>
+            <div class="inspector-name" id="inspector-name"></div>
+            <div class="inspector-type" id="inspector-type"></div>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeInspector()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="inspector-tabs">
+        <button class="itab active" id="itab-src" onclick="switchItab('src')">Source</button>
+        <button class="itab" id="itab-out" onclick="switchItab('out')">Translated</button>
+        <button class="itab" id="itab-logic" onclick="switchItab('logic')">Logic</button>
+      </div>
+      <div class="inspector-body">
+        <pre class="inspector-code" id="inspector-code-src"></pre>
+        <pre class="inspector-code hidden" id="inspector-code-out"></pre>
+        <div class="inspector-logic hidden" id="inspector-logic">
+          <div class="logic-steps" id="logic-steps"></div>
+        </div>
+      </div>
+      <div class="inspector-footer">
+        <div class="inspector-meta" id="inspector-meta"></div>
+        <div class="inspector-actions">
+          <button class="action-btn" onclick="copyInspected()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy Code
+          </button>
+          <button class="action-btn action-primary" onclick="jumpToCode()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg>
+            Jump to Code
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Loader Modal -->
+  <div class="modal-overlay" id="github-modal" onclick="closeGithubModal(event)">
+    <div class="github-modal">
+      <div class="gm-header">
+        <div class="gm-title">
+          <div class="gm-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          </div>
+          <div>
+            <div class="gm-title-text">Load from GitHub</div>
+            <div class="gm-subtitle">Paste any public GitHub file URL</div>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeGithubModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="gm-body">
+        <div class="gm-input-wrap">
+          <div class="gm-input-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </div>
+          <input
+            type="text"
+            class="gm-url-input"
+            id="github-url-input"
+            placeholder="https://github.com/user/repo/blob/main/file.py"
+            oninput="previewGithubUrl(this.value)"
+            onkeydown="if(event.key==='Enter') loadFromGithub()"
+            autocomplete="off" spellcheck="false"
+          />
+          <button class="gm-paste-btn" onclick="pasteGithubUrl()" title="Paste from clipboard">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          </button>
+        </div>
+
+        <!-- File preview strip -->
+        <div class="gm-preview" id="gm-preview">
+          <div class="gm-preview-idle">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+            <span>Paste a GitHub URL above to preview</span>
+          </div>
+        </div>
+
+        <!-- Example URLs -->
+        <div class="gm-examples">
+          <div class="gm-examples-label">Supported URL formats</div>
+          <div class="gm-example-list">
+            <div class="gm-example" onclick="fillExample('https://github.com/user/repo/blob/main/script.py')">
+              <span class="gm-ex-tag">blob</span>
+              <span class="gm-ex-url">github.com/user/repo/blob/main/file.py</span>
+            </div>
+            <div class="gm-example" onclick="fillExample('https://raw.githubusercontent.com/user/repo/main/script.py')">
+              <span class="gm-ex-tag">raw</span>
+              <span class="gm-ex-url">raw.githubusercontent.com/user/repo/main/file.py</span>
+            </div>
+            <div class="gm-example" onclick="fillExample('https://github.com/user/repo/raw/main/script.py')">
+              <span class="gm-ex-tag">raw2</span>
+              <span class="gm-ex-url">github.com/user/repo/raw/branch/file.py</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gm-footer">
+        <div class="gm-footer-note">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Only public repositories are supported
+        </div>
+        <div class="gm-footer-actions">
+          <button class="action-btn" onclick="closeGithubModal()">Cancel</button>
+          <button class="action-btn action-primary" id="gm-load-btn" onclick="loadFromGithub()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Load File
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading-overlay">
+    <div class="loading-box">
+      <div class="loading-spinner">
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring"></div>
+      </div>
+      <div class="loading-text" id="loading-text">Translating Code...</div>
+      <div class="loading-sub">Analyzing structure and relationships</div>
+      <div class="loading-steps">
+        <div class="lstep active" id="lstep-1">Parsing source</div>
+        <div class="lstep" id="lstep-2">Translating</div>
+        <div class="lstep" id="lstep-3">Generating diagram</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
